@@ -26,9 +26,9 @@ const gold = Color(0xFFD8B45A);
 
 class AppSettings {
   String language; bool dark; int background; double fontSize; bool notifications;
-  String method; String madhab; double lat; double lng; String city; int reciter; int repeat;
-  AppSettings({this.language='ar',this.dark=false,this.background=0,this.fontSize=26,this.notifications=true,this.method='muslim_world_league',this.madhab='shafi',this.lat=33.3152,this.lng=44.3661,this.city='بغداد',this.reciter=0,this.repeat=0});
-  AppSettings copy()=>AppSettings(language:language,dark:dark,background:background,fontSize:fontSize,notifications:notifications,method:method,madhab:madhab,lat:lat,lng:lng,city:city,reciter:reciter,repeat:repeat);
+  String method; String madhab; double lat; double lng; String city; String country; int reciter; int repeat;
+  AppSettings({this.language='ar',this.dark=false,this.background=0,this.fontSize=26,this.notifications=true,this.method='iraq_diwan',this.madhab='shafi',this.lat=33.3152,this.lng=44.3661,this.city='بغداد',this.country='العراق',this.reciter=0,this.repeat=0});
+  AppSettings copy()=>AppSettings(language:language,dark:dark,background:background,fontSize:fontSize,notifications:notifications,method:method,madhab:madhab,lat:lat,lng:lng,city:city,country:country,reciter:reciter,repeat:repeat);
 }
 final settingsNotifier = ValueNotifier<AppSettings>(AppSettings());
 AppSettings get S => settingsNotifier.value;
@@ -38,7 +38,7 @@ Future<void> loadSettings() async {
   s.background=(p.getInt('background')??0).clamp(0,17); s.fontSize=p.getDouble('fontSize')??26;
   s.notifications=p.getBool('notifications')??true; s.method=p.getString('method')??s.method;
   s.madhab=p.getString('madhab')??'shafi'; s.lat=p.getDouble('lat')??s.lat; s.lng=p.getDouble('lng')??s.lng;
-  s.city=p.getString('city')??s.city; s.reciter=p.getInt('reciter')??0; s.repeat=p.getInt('repeat')??0;
+  s.city=p.getString('city')??s.city; s.country=p.getString('country')??s.country; s.reciter=p.getInt('reciter')??0; s.repeat=p.getInt('repeat')??0;
   settingsNotifier.value=s;
 }
 Future<void> saveSettings() async {
@@ -47,7 +47,7 @@ Future<void> saveSettings() async {
   await p.setInt('background',s.background); await p.setDouble('fontSize',s.fontSize);
   await p.setBool('notifications',s.notifications); await p.setString('method',s.method);
   await p.setString('madhab',s.madhab); await p.setDouble('lat',s.lat); await p.setDouble('lng',s.lng);
-  await p.setString('city',s.city); await p.setInt('reciter',s.reciter); await p.setInt('repeat',s.repeat);
+  await p.setString('city',s.city); await p.setString('country',s.country); await p.setInt('reciter',s.reciter); await p.setInt('repeat',s.repeat);
 }
 void updateSettings(void Function(AppSettings) fn){ final s=S.copy(); fn(s); settingsNotifier.value=s; saveSettings(); }
 
@@ -112,14 +112,42 @@ Future<void> requestNotificationPermission() async {
   try{await androidPlugin?.requestExactAlarmsPermission();}catch(_){}
   await notificationsPlugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert:true,badge:true,sound:true);
 }
+String methodForCountry(String c)=>switch(c){
+  'العراق'=>'iraq_diwan','سوريا'=>'syria_awqaf','السعودية'=>'umm_al_qura','الإمارات'=>'dubai',
+  'مصر'=>'egyptian','ليبيا'=>'egyptian','اليمن'=>'yemen_awqaf',_=>'muslim_world_league'};
+String? countryForCoords(double lat,double lng){
+  bool inBox(double a,double b,double c,double d)=>lat>=a&&lat<=b&&lng>=c&&lng<=d;
+  if(inBox(29.0,37.4,38.7,48.6))return 'العراق';
+  if(inBox(32.0,37.3,35.7,42.4))return 'سوريا';
+  if(inBox(16.0,32.2,34.5,55.7))return 'السعودية';
+  if(inBox(22.6,26.3,51.5,56.4))return 'الإمارات';
+  if(inBox(22.0,31.7,24.7,35.9))return 'مصر';
+  if(inBox(19.5,33.2,9.3,25.2))return 'ليبيا';
+  if(inBox(12.1,19.0,42.5,54.6))return 'اليمن';
+  return null;
+}
 adhan.CalculationParameters calcParams(){
-  final m=switch(S.method){
-    'egyptian'=>adhan.CalculationMethod.egyptian,'karachi'=>adhan.CalculationMethod.karachi,
-    'umm_al_qura'=>adhan.CalculationMethod.umm_al_qura,'dubai'=>adhan.CalculationMethod.dubai,
-    'qatar'=>adhan.CalculationMethod.qatar,'kuwait'=>adhan.CalculationMethod.kuwait,
-    'turkey'=>adhan.CalculationMethod.turkey,'tehran'=>adhan.CalculationMethod.tehran,
-    'north_america'=>adhan.CalculationMethod.north_america,_=>adhan.CalculationMethod.muslim_world_league};
-  final p=m.getParameters(); p.madhab=S.madhab=='hanafi'?adhan.Madhab.hanafi:adhan.Madhab.shafi; return p;
+  adhan.CalculationParameters p;
+  switch(S.method){
+    case 'iraq_diwan': // ديوان الوقف السني العراقي: فجر 18، عشاء 17، احتياط ظهر+5 عصر+3 مغرب+3
+      p=adhan.CalculationParameters(fajrAngle:18,ishaAngle:17,
+        methodAdjustments:adhan.PrayerAdjustments(sunrise:-1,dhuhr:5,asr:3,maghrib:3)); break;
+    case 'syria_awqaf': // وزارة الأوقاف السورية: 18/17، مغرب+2
+      p=adhan.CalculationParameters(fajrAngle:18,ishaAngle:17,
+        methodAdjustments:adhan.PrayerAdjustments(maghrib:2)); break;
+    case 'yemen_awqaf': // أوقاف اليمن: 18/16، ظهر+10 مغرب+10
+      p=adhan.CalculationParameters(fajrAngle:18,ishaAngle:16,
+        methodAdjustments:adhan.PrayerAdjustments(dhuhr:10,maghrib:10)); break;
+    default:
+      final m=switch(S.method){
+        'egyptian'=>adhan.CalculationMethod.egyptian,'karachi'=>adhan.CalculationMethod.karachi,
+        'umm_al_qura'=>adhan.CalculationMethod.umm_al_qura,'dubai'=>adhan.CalculationMethod.dubai,
+        'qatar'=>adhan.CalculationMethod.qatar,'kuwait'=>adhan.CalculationMethod.kuwait,
+        'turkey'=>adhan.CalculationMethod.turkey,'tehran'=>adhan.CalculationMethod.tehran,
+        'north_america'=>adhan.CalculationMethod.north_america,_=>adhan.CalculationMethod.muslim_world_league};
+      p=m.getParameters();
+  }
+  p.madhab=S.madhab=='hanafi'?adhan.Madhab.hanafi:adhan.Madhab.shafi; return p;
 }
 adhan.PrayerTimes prayerFor(DateTime d)=>adhan.PrayerTimes(adhan.Coordinates(S.lat,S.lng),adhan.DateComponents(d.year,d.month,d.day),calcParams());
 List<(String,DateTime)> prayerList(DateTime d){final p=prayerFor(d);return [('الفجر',p.fajr),('الشروق',p.sunrise),('الظهر',p.dhuhr),('العصر',p.asr),('المغرب',p.maghrib),('العشاء',p.isha)];}
@@ -646,7 +674,7 @@ class _AudioPageState extends State<AudioPage>{
   ]));
 }
 
-const cities=[('بغداد',33.3152,44.3661),('مكة المكرمة',21.4225,39.8262),('المدينة المنورة',24.4672,39.6111),('برلين',52.5200,13.4050),('دوسلدورف',51.2277,6.7735),('القاهرة',30.0444,31.2357),('الرياض',24.7136,46.6753)];
+const cities=[('بغداد',33.3152,44.3661,'العراق'),('البصرة',30.5085,47.7804,'العراق'),('الموصل',36.34,43.13,'العراق'),('دمشق',33.5138,36.2765,'سوريا'),('حلب',36.2021,37.1343,'سوريا'),('مكة المكرمة',21.4225,39.8262,'السعودية'),('الرياض',24.7136,46.6753,'السعودية'),('دبي',25.2048,55.2708,'الإمارات'),('أبوظبي',24.4539,54.3773,'الإمارات'),('القاهرة',30.0444,31.2357,'مصر'),('الإسكندرية',31.2001,29.9187,'مصر'),('طرابلس',32.8966,13.13,'ليبيا'),('بنغازي',32.1167,20.0667,'ليبيا'),('صنعاء',15.3694,44.191,'اليمن'),('عدن',12.7855,45.0187,'اليمن'),('برلين',52.5200,13.4050,'ألمانيا'),('دوسلدورف',51.2277,6.7735,'ألمانيا')];
 Future<String?> detectLocation() async {
   try{
     if(!await Geolocator.isLocationServiceEnabled())return 'خدمة الموقع غير مفعلة';
@@ -654,7 +682,7 @@ Future<String?> detectLocation() async {
     if(perm==LocationPermission.denied)perm=await Geolocator.requestPermission();
     if(perm==LocationPermission.denied||perm==LocationPermission.deniedForever)return 'لم يتم منح إذن الموقع';
     final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.medium));
-    updateSettings((s){s.lat=pos.latitude;s.lng=pos.longitude;s.city='موقعي الحالي';});
+    final cc=countryForCoords(pos.latitude,pos.longitude);updateSettings((s){s.lat=pos.latitude;s.lng=pos.longitude;s.city='موقعي الحالي';if(cc!=null){s.country=cc;s.method=methodForCountry(cc);}});
     await schedulePrayerNotifications();return null;
   }catch(_){return 'تعذر تحديد الموقع';}
 }
@@ -668,7 +696,7 @@ class _PrayerPageState extends State<PrayerPage>{
     const SizedBox(height:12),
     DropdownButtonFormField<String>(value:cities.any((c)=>c.$1==S.city)?S.city:null,decoration:InputDecoration(labelText:t('location'),border:const OutlineInputBorder()),
       items:cities.map((c)=>DropdownMenuItem(value:c.$1,child:Text(c.$1))).toList(),
-      onChanged:(v)async{final c=cities.firstWhere((e)=>e.$1==v);updateSettings((s){s.city=c.$1;s.lat=c.$2;s.lng=c.$3;});await schedulePrayerNotifications();setState((){});}),
+      onChanged:(v)async{final c=cities.firstWhere((e)=>e.$1==v);updateSettings((s){s.city=c.$1;s.lat=c.$2;s.lng=c.$3;s.country=c.$4;s.method=methodForCountry(c.$4);});await schedulePrayerNotifications();setState((){});}),
     SwitchListTile(title:Text(t('notifications')),value:S.notifications,onChanged:(v)async{updateSettings((s)=>s.notifications=v);await schedulePrayerNotifications();setState((){});}),
   ]));
 }
@@ -876,7 +904,7 @@ class _SettingsPageState extends State<SettingsPage>{
       Slider(value:s.fontSize,min:18,max:44,divisions:13,label:'${s.fontSize.round()}',onChanged:(v)=>updateSettings((x)=>x.fontSize=v)),
       SwitchListTile(title:Text(t('notifications')),value:s.notifications,onChanged:(v)async{updateSettings((x)=>x.notifications=v);await schedulePrayerNotifications();}),
       DropdownButtonFormField<String>(value:s.method,decoration:InputDecoration(labelText:t('calculation'),border:const OutlineInputBorder()),
-        items:const [('muslim_world_league','رابطة العالم الإسلامي'),('egyptian','الهيئة المصرية'),('karachi','كراتشي'),('umm_al_qura','أم القرى'),('dubai','دبي'),('qatar','قطر'),('kuwait','الكويت'),('turkey','تركيا'),('tehran','طهران'),('north_america','أمريكا الشمالية')]
+        items:const [('iraq_diwan','ديوان الوقف السني - العراق'),('syria_awqaf','أوقاف سوريا'),('yemen_awqaf','أوقاف اليمن'),('muslim_world_league','رابطة العالم الإسلامي'),('egyptian','الهيئة المصرية - مصر وليبيا'),('karachi','كراتشي'),('umm_al_qura','أم القرى - السعودية'),('dubai','دبي - الإمارات'),('qatar','قطر'),('kuwait','الكويت'),('turkey','تركيا'),('tehran','طهران'),('north_america','أمريكا الشمالية')]
           .map((e)=>DropdownMenuItem(value:e.$1,child:Text(e.$2))).toList(),
         onChanged:(v)async{if(v!=null){updateSettings((x)=>x.method=v);await schedulePrayerNotifications();}}),
       DropdownButtonFormField<String>(value:s.madhab,decoration:const InputDecoration(labelText:'حساب العصر',border:OutlineInputBorder()),
@@ -885,7 +913,7 @@ class _SettingsPageState extends State<SettingsPage>{
       const SizedBox(height:12),
       DropdownButtonFormField<String>(value:cities.any((c)=>c.$1==s.city)?s.city:null,decoration:InputDecoration(labelText:t('location'),border:const OutlineInputBorder()),
         items:cities.map((c)=>DropdownMenuItem(value:c.$1,child:Text(c.$1))).toList(),
-        onChanged:(v)async{final c=cities.firstWhere((e)=>e.$1==v);updateSettings((x){x.city=c.$1;x.lat=c.$2;x.lng=c.$3;});await schedulePrayerNotifications();}),
+        onChanged:(v)async{final c=cities.firstWhere((e)=>e.$1==v);updateSettings((x){x.city=c.$1;x.lat=c.$2;x.lng=c.$3;x.country=c.$4;x.method=methodForCountry(c.$4);});await schedulePrayerNotifications();}),
       OutlinedButton.icon(onPressed:()async{final err=await detectLocation();if(context.mounted&&err!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(err)));},icon:const Icon(Icons.my_location),label:Text(t('autoLocation'))),
       const SizedBox(height:12),
       DropdownButtonFormField<int>(value:s.reciter,decoration:InputDecoration(labelText:t('reciter'),border:const OutlineInputBorder()),

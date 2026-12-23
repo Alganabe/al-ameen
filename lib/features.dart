@@ -546,9 +546,15 @@ const locationData=<(String,String,String,String,double,double,String)>[
  ('مصر','Egypt','القاهرة','Cairo',30.0444,31.2357,'Africa/Cairo'),
  ('مصر','Egypt','الإسكندرية','Alexandria',31.2001,29.9187,'Africa/Cairo'),
  ('مصر','Egypt','الجيزة','Giza',30.0131,31.2089,'Africa/Cairo'),
+ ('مصر','Egypt','المنصورة','Mansoura',31.0409,31.3785,'Africa/Cairo'),
+ ('مصر','Egypt','الأقصر','Luxor',25.6872,32.6396,'Africa/Cairo'),
+ ('مصر','Egypt','أسوان','Aswan',24.0889,32.8998,'Africa/Cairo'),
  ('الأردن','Jordan','عمان','Amman',31.9454,35.9284,'Asia/Amman'),
  ('سوريا','Syria','دمشق','Damascus',33.5138,36.2765,'Asia/Damascus'),
  ('سوريا','Syria','حلب','Aleppo',36.2021,37.1343,'Asia/Damascus'),
+ ('سوريا','Syria','حمص','Homs',34.7324,36.7137,'Asia/Damascus'),
+ ('سوريا','Syria','اللاذقية','Latakia',35.5317,35.7901,'Asia/Damascus'),
+ ('سوريا','Syria','حماة','Hama',35.1318,36.7578,'Asia/Damascus'),
  ('لبنان','Lebanon','بيروت','Beirut',33.8938,35.5016,'Asia/Beirut'),
  ('فلسطين','Palestine','القدس','Jerusalem',31.7683,35.2137,'Asia/Jerusalem'),
  ('فلسطين','Palestine','غزة','Gaza',31.5017,34.4668,'Asia/Gaza'),
@@ -556,10 +562,18 @@ const locationData=<(String,String,String,String,double,double,String)>[
  ('قطر','Qatar','الدوحة','Doha',25.2854,51.531,'Asia/Qatar'),
  ('الإمارات','UAE','دبي','Dubai',25.2048,55.2708,'Asia/Dubai'),
  ('الإمارات','UAE','أبوظبي','Abu Dhabi',24.4539,54.3773,'Asia/Dubai'),
+ ('الإمارات','UAE','الشارقة','Sharjah',25.3463,55.4209,'Asia/Dubai'),
+ ('الإمارات','UAE','العين','Al Ain',24.2075,55.7447,'Asia/Dubai'),
  ('عمان','Oman','مسقط','Muscat',23.588,58.3829,'Asia/Muscat'),
  ('البحرين','Bahrain','المنامة','Manama',26.2285,50.586,'Asia/Bahrain'),
  ('اليمن','Yemen','صنعاء','Sanaa',15.3694,44.191,'Asia/Aden'),
+ ('اليمن','Yemen','عدن','Aden',12.7855,45.0187,'Asia/Aden'),
+ ('اليمن','Yemen','تعز','Taiz',13.5795,44.0209,'Asia/Aden'),
+ ('اليمن','Yemen','الحديدة','Hodeidah',14.7979,42.9545,'Asia/Aden'),
  ('ليبيا','Libya','طرابلس','Tripoli',32.8966,13.13,'Africa/Tripoli'),
+ ('ليبيا','Libya','بنغازي','Benghazi',32.1167,20.0667,'Africa/Tripoli'),
+ ('ليبيا','Libya','مصراتة','Misrata',32.3754,15.0925,'Africa/Tripoli'),
+ ('ليبيا','Libya','سبها','Sabha',27.0377,14.4283,'Africa/Tripoli'),
  ('تونس','Tunisia','تونس','Tunis',36.8065,10.1815,'Africa/Tunis'),
  ('الجزائر','Algeria','الجزائر العاصمة','Algiers',36.7538,3.0588,'Africa/Algiers'),
  ('المغرب','Morocco','الرباط','Rabat',33.9716,-6.8498,'Africa/Casablanca'),
@@ -615,7 +629,7 @@ class _LocationPageState extends State<LocationPage>{String query='';String? cou
       const SizedBox(height:10),
       const TogglePref(title:'التوقيت الصيفي تلقائياً',prefKey:'dstAuto',subtitle:'يتبع توقيت الهاتف والمنطقة'),
       DropdownButtonFormField<String>(value:S.method,decoration:const InputDecoration(labelText:'طريقة الحساب',border:OutlineInputBorder()),
-        items:const [('muslim_world_league','رابطة العالم الإسلامي'),('egyptian','الهيئة المصرية'),('karachi','كراتشي'),('umm_al_qura','أم القرى - السعودية'),('dubai','دبي - الإمارات'),('qatar','قطر'),('kuwait','الكويت'),('turkey','تركيا'),('tehran','طهران'),('north_america','أمريكا الشمالية')]
+        items:const [('iraq_diwan','ديوان الوقف السني - العراق'),('syria_awqaf','أوقاف سوريا'),('yemen_awqaf','أوقاف اليمن'),('muslim_world_league','رابطة العالم الإسلامي'),('egyptian','الهيئة المصرية - مصر وليبيا'),('karachi','كراتشي'),('umm_al_qura','أم القرى - السعودية'),('dubai','دبي - الإمارات'),('qatar','قطر'),('kuwait','الكويت'),('turkey','تركيا'),('tehran','طهران'),('north_america','أمريكا الشمالية')]
           .map((e)=>DropdownMenuItem(value:e.$1,child:Text(e.$2))).toList(),
         onChanged:(v)async{if(v!=null){updateSettings((s)=>s.method=v);await schedulePrayerNotifications();setState((){});}}),
       const SizedBox(height:10),
@@ -631,9 +645,9 @@ class _LocationPageState extends State<LocationPage>{String query='';String? cou
         title:Text('${e.$3} - ${e.$1}'),
         subtitle:Text('${e.$4}, ${e.$2} • ${e.$7}'),
         trailing:S.city==e.$3?const Icon(Icons.check_circle,color:gold):null,
-        onTap:()async{updateSettings((s){s.city=e.$3;s.lat=e.$5;s.lng=e.$6;});
+        onTap:()async{updateSettings((s){s.city=e.$3;s.lat=e.$5;s.lng=e.$6;s.country=e.$1;s.method=methodForCountry(e.$1);});
           await schedulePrayerNotifications();setState((){});
-          if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تم اختيار ${e.$3}')));}))),
+          if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تم اختيار ${e.$3} - ${e.$1}، وطريقة الحساب تلقائياً حسب البلد')));}))),
     ]));}}
 
 // ---------- Complete tafsir (offline bundled) ----------
