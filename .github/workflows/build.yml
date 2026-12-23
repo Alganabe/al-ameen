@@ -1,0 +1,87 @@
+name: Build Islamic App Sadaqa
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android preserving app code
+        run: |
+          cp lib/main.dart /tmp/main.dart
+          cp pubspec.yaml /tmp/pubspec.yaml
+          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
+          flutter create --platforms=android --org com.alganabe --project-name islamic_app_sadaqa .
+          cp /tmp/main.dart lib/main.dart
+          cp /tmp/pubspec.yaml pubspec.yaml
+          cp /tmp/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          python3 - << 'PYEOF'
+          import pathlib
+          p=pathlib.Path('android/app/build.gradle.kts');s=p.read_text()
+          s=s.replace('compileSdk = flutter.compileSdkVersion','compileSdk = 36')
+          s=s.replace('compileOptions {','compileOptions {\n        isCoreLibraryDesugaringEnabled = true',1)
+          if 'coreLibraryDesugaring(' not in s:
+              s+='\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          p.write_text(s)
+          PYEOF
+          mkdir -p android/app/src/main/kotlin/com/alganabe/alameen
+          printf 'package com.alganabe.alameen\nimport io.flutter.embedding.android.FlutterActivity\nclass MainActivity : FlutterActivity()\n' > android/app/src/main/kotlin/com/alganabe/alameen/MainActivity.kt
+          rm -rf android/app/src/main/kotlin/com/alganabe/islamic_app_sadaqa
+          sed -i 's/com.alganabe.islamic_app_sadaqa/com.alganabe.alameen/g' android/app/build.gradle.kts
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --release
+      - run: flutter build appbundle --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk Al-Ameen.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Al-Ameen-APK
+          path: Al-Ameen.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Al-Ameen-AAB
+          path: build/app/outputs/bundle/release/app-release.aab
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: الأمين ${{ github.run_number }}
+          body: |
+            صدقة جارية عن أرواح حسن هلال وكاظمية يوسف وفيضة محمد.
+            حمّل Al-Ameen.apk وثبّته على هاتفك.
+          files: Al-Ameen.apk
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate iOS
+        run: |
+          cp lib/main.dart /tmp/main.dart
+          cp pubspec.yaml /tmp/pubspec.yaml
+          flutter create --platforms=ios --org com.alganabe --project-name islamic_app_sadaqa .
+          cp /tmp/main.dart lib/main.dart
+          cp /tmp/pubspec.yaml pubspec.yaml
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName الأمين" ios/Runner/Info.plist || true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - run: cd build/ios/iphoneos && zip -r Al-Ameen-iOS-unsigned.zip Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Al-Ameen-iOS-unsigned
+          path: build/ios/iphoneos/Al-Ameen-iOS-unsigned.zip
