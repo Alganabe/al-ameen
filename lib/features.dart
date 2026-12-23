@@ -478,6 +478,7 @@ class AboutPage extends StatelessWidget{const AboutPage({super.key});
     const Text('تطبيق إسلامي مجاني لوجه الله، دون إعلانات ودون اشتراكات ودون تسجيل دخول.\n\nصدقة جارية لهم في حياتهم: حسن هلال وكاظمية يوسف وفيضة محمد. نسأل الله أن يجعل هذا العمل في ميزان حسناتهم، وأن يحفظهم ويطيل أعمارهم في طاعته ويبارك لهم في صحتهم.',
       textAlign:TextAlign.center,style:TextStyle(fontSize:17,height:1.9)),
     const SectionTile(icon:Icons.share,title:'شارك التطبيق',page:CardsPage()),
+    Card(child:ListTile(leading:const Icon(Icons.facebook,color:green),title:const Text('صفحة الدعم على فيسبوك'),subtitle:const Text('للدعم والتواصل'),trailing:const Icon(Icons.open_in_new),onTap:()=>openExternalLink(context,'https://www.facebook.com/share/1eBY4ZSE3x/'))),
   ]));}
 class TroubleshootPage extends StatelessWidget{const TroubleshootPage({super.key});
   @override Widget build(BuildContext context)=>SimpleScaffold(title:'هل لا يعمل تطبيق الأذان؟',
