@@ -1,0 +1,99 @@
+group = 'com.alganabe.launcher_icon'
+version = '1.0'
+
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.7.3' }
+}
+rootProject.allprojects { repositories { google(); mavenCentral() } }
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'com.alganabe.launcher_icon'
+    compileSdk = 36
+    defaultConfig { minSdk = 21 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+tasks.register('installExactLauncherIcon') {
+    doLast {
+        // packages/launcher_icon/android -> repo root is three levels up.
+        def repoRoot = project.projectDir.parentFile.parentFile.parentFile
+        def b64File = new File(repoRoot, 'assets/icon.b64')
+        if (!b64File.exists()) {
+            throw new GradleException('assets/icon.b64 not found at ' + b64File)
+        }
+        def bytes = Base64.decoder.decode(b64File.text.trim())
+        def image = javax.imageio.ImageIO.read(new ByteArrayInputStream(bytes))
+        if (image == null) {
+            throw new GradleException('assets/icon.b64 is not a readable image')
+        }
+        // Re-encode the exact supplied pixels as PNG (Android mipmap format),
+        // no crop, no resize, no redraw.
+        def pngOut = new ByteArrayOutputStream()
+        javax.imageio.ImageIO.write(image, 'png', pngOut)
+        def pngBytes = pngOut.toByteArray()
+        def resDir = new File(rootProject.projectDir, 'app/src/main/res')
+        ['mipmap-mdpi','mipmap-hdpi','mipmap-xhdpi','mipmap-xxhdpi','mipmap-xxxhdpi'].each { d ->
+            def out = new File(resDir, d)
+            out.mkdirs()
+            new File(out, 'ic_launcher.png').bytes = pngBytes
+            new File(out, 'ic_launcher_round.png').bytes = pngBytes
+        }
+        // Remove adaptive-icon XML so the exact image is used as-is.
+        def anydpi = new File(resDir, 'mipmap-anydpi-v26')
+        ['ic_launcher.xml','ic_launcher_round.xml'].each { name ->
+            def f = new File(anydpi, name)
+            if (f.exists()) f.delete()
+        }
+        println 'Installed exact launcher icon ' + image.width + 'x' + image.height
+    }
+}
+
+
+tasks.register('installAdhanSounds') {
+    doLast {
+        try {
+        def repoRoot = project.projectDir.parentFile.parentFile.parentFile
+        def rawDir = new File(rootProject.projectDir, 'app/src/main/res/raw')
+        rawDir.mkdirs()
+        def bitrates = [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0]
+        ['qatami','makkah','alafasy'].each { voice ->
+            def b64File = new File(repoRoot, 'assets/adhan_' + voice + '.b64')
+            if (!b64File.exists()) throw new GradleException('assets/adhan_' + voice + '.b64 not found')
+            def bytes = Base64.decoder.decode(b64File.text.replaceAll('\\s', ''))
+            if (bytes.length < 100000) throw new GradleException('Adhan sound too small: ' + voice)
+            new File(rawDir, 'adhan_' + voice + '.mp3').bytes = bytes
+            int offset = 0
+            if (bytes.length > 10 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33) {
+                offset = 10 + ((bytes[6] & 0x7f) << 21) + ((bytes[7] & 0x7f) << 14) + ((bytes[8] & 0x7f) << 7) + (bytes[9] & 0x7f)
+            }
+            int kbps = 64
+            for (int i = offset; i < Math.min(bytes.length - 4, offset + 4096); i++) {
+                if ((bytes[i] & 0xff) == 0xff && (bytes[i+1] & 0xe0) == 0xe0) {
+                    int idx = (bytes[i+2] >> 4) & 0x0f
+                    if (idx > 0 && idx < 15) { kbps = bitrates[idx]; break }
+                }
+            }
+            int takbirBytes = (int) Math.min(bytes.length, offset + (kbps * 1000 / 8) * 28)
+            new File(rawDir, 'takbirat_' + voice + '.mp3').bytes = java.util.Arrays.copyOf(bytes, takbirBytes)
+            println 'Adhan ' + voice + ' ' + bytes.length + ' bytes, takbirat ' + takbirBytes + ' bytes @' + kbps + 'kbps'
+        }
+        } catch (Exception e) { println 'WARN installAdhanSounds failed: ' + e; e.printStackTrace() }
+    }
+}
+
+afterEvaluate {
+    tasks.matching { it.name.startsWith('pre') && it.name.endsWith('Build') }.configureEach {
+        dependsOn 'installExactLauncherIcon', 'installAdhanSounds'
+    }
+    tasks.matching { it.name.startsWith('process') && it.name.endsWith('Resources') }.configureEach {
+        dependsOn 'installExactLauncherIcon', 'installAdhanSounds'
+    }
+    tasks.matching { it.name.startsWith('merge') && it.name.endsWith('Resources') }.configureEach {
+        dependsOn 'installExactLauncherIcon', 'installAdhanSounds'
+    }
+}
