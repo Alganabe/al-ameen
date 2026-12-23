@@ -165,7 +165,6 @@ Future<void> schedulePrayerNotifications() async {
     final list = <Map<String, Object>>[];
     for (var day = 0; day < 3; day++) {
       for (final (name, time) in prayerList(nowW.add(Duration(days: day)))) {
-        if (name == 'الشروق') continue;
         list.add({'n': name, 't': time.millisecondsSinceEpoch});
       }
     }
