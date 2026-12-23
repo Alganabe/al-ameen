@@ -350,11 +350,11 @@ class _HomePageState extends State<HomePage>{
           const SizedBox(height:10),
           const Text('صدقة جارية',textAlign:TextAlign.center,style:TextStyle(color:gold,fontSize:27,fontWeight:FontWeight.bold)),
           const SizedBox(height:8),
-          const Text('عن أرواح',textAlign:TextAlign.center,style:TextStyle(color:Colors.white70,fontSize:16)),
+          const Text('صدقة جارية لهم في حياتهم، حفظهم الله',textAlign:TextAlign.center,style:TextStyle(color:Colors.white70,fontSize:16)),
           const SizedBox(height:4),
           const Text('حسن هلال وكاظمية يوسف وفيضة محمد',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.bold,height:1.5)),
           const Padding(padding:EdgeInsets.symmetric(vertical:14),child:Divider(color:gold,thickness:1,indent:50,endIndent:50)),
-          const Text('نسأل الله أن يجعل هذا العمل في ميزان حسناتهم،\nوأن يغفر لهم ويرحمهم ويسكنهم فسيح جناته.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:17,height:1.9)),
+          const Text('نسأل الله أن يجعل هذا العمل في ميزان حسناتهم،\nوأن يحفظهم ويطيل أعمارهم في طاعته.',textAlign:TextAlign.center,style:TextStyle(color:Colors.white,fontSize:17,height:1.9)),
           const SizedBox(height:8),
           const Text('اللهم اجعل ثوابه صدقة جارية له إلى يوم الدين',textAlign:TextAlign.center,style:TextStyle(color:gold,fontSize:15,height:1.8)),
         ])),
@@ -683,7 +683,7 @@ const adhkarData=<String,List<(String,int)>>{
 
 const duaCategories=<String,List<String>>{
  'أدعية للوالدين والمتوفين':[
-  'اللهم اغفر لوالدينا حسن هلال وكاظمية يوسف وفيضة محمد وارحمهم وعافهم واعف عنهم، وأكرم نزلهم ووسع مدخلهم، واجعل قبورهم رياضاً من رياض الجنة.',
+  'اللهم احفظ والدينا حسن هلال وكاظمية يوسف وفيضة محمد، وأطل أعمارهم في طاعتك، وبارك لهم في صحتهم وأعمالهم، واجعل هذا العمل صدقة جارية لهم في حياتهم.',
   'اللهم اغفر لي ولوالدي وللمؤمنين والمؤمنات الأحياء منهم والأموات.',
   'اللهم اجعل قبره نوراً وسروراً، وافتح له باباً إلى الجنة لا يُسد.',
   'اللهم آنس وحشته وارحم غربته، وتجاوز عن سيئاته، واجمعنا بهم في الفردوس الأعلى.',
@@ -900,6 +900,6 @@ class _SettingsPageState extends State<SettingsPage>{
           if(ok==true){final p=await SharedPreferences.getInstance();await p.clear();settingsNotifier.value=AppSettings();await saveSettings();await schedulePrayerNotifications();}
         }),
       const SizedBox(height:16),
-      const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('صدقة جارية\nإهداء إلى أرواح حسن هلال وكاظمية يوسف وفيضة محمد\nنسأل الله أن يجعل هذا العمل في ميزان حسناتهم، وأن يغفر لهم ويرحمهم ويسكنهم فسيح جناته.',textAlign:TextAlign.center,style:TextStyle(height:1.8)))),
+      const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('صدقة جارية لهم في حياتهم\nحسن هلال وكاظمية يوسف وفيضة محمد، حفظهم الله\nنسأل الله أن يجعل هذا العمل في ميزان حسناتهم، وأن يحفظهم ويطيل أعمارهم في طاعته.',textAlign:TextAlign.center,style:TextStyle(height:1.8)))),
     ])));
 }

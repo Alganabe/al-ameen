@@ -189,8 +189,8 @@ class _KhatmaPageState extends State<KhatmaPage>{int juz=0;int days=30;
       onPressed:()async{final p=await SharedPreferences.getInstance();final last=p.getString('last')??'1:1';final a=last.split(':');
         if(context.mounted)nav(context,ReaderPage(surah:int.parse(a[0]),initialVerse:int.parse(a[1])));}),
     Card(child:ListTile(leading:const Icon(Icons.volunteer_activism,color:green),title:const Text('إهداء الختمة'),
-      subtitle:const Text('عن أرواح حسن هلال وكاظمية يوسف وفيضة محمد'),trailing:const Icon(Icons.share),
-      onTap:()=>copyText(context,'اللهم اجعل ثواب هذه الختمة صدقة جارية عن أرواح حسن هلال وكاظمية يوسف وفيضة محمد، واغفر له وارحمه واجمعنا بهم في الفردوس الأعلى.'))),
+      subtitle:const Text('صدقة جارية لهم في حياتهم: حسن هلال وكاظمية يوسف وفيضة محمد، حفظهم الله'),trailing:const Icon(Icons.share),
+      onTap:()=>copyText(context,'اللهم اجعل ثواب هذه الختمة صدقة جارية لحسن هلال وكاظمية يوسف وفيضة محمد في حياتهم، واحفظهم وأطل أعمارهم في طاعتك وبارك لهم في صحتهم وأعمالهم.'))),
   ]));}
 const libraryData=<String,String>{
  'السيرة النبوية مختصرة':'وُلد النبي محمد ﷺ في مكة عام الفيل، وبُعث رحمة للعالمين، فدعا إلى التوحيد والعدل والرحمة، وهاجر إلى المدينة فأسس مجتمع الإيمان والأخوة، وتوفي ﷺ وقد بلّغ الرسالة وأدى الأمانة.',
@@ -220,7 +220,7 @@ const cardTexts=[
  ('تهنئة رمضان','رمضان مبارك، أعاده الله عليكم بالخير واليمن والبركات.'),
  ('تهنئة عيد','عيدكم مبارك، تقبل الله منا ومنكم صالح الأعمال.'),
  ('دعاء للمتوفين','اللهم اغفر لموتانا وموتى المسلمين وارحمهم واجعل قبورهم روضة من رياض الجنة.'),
- ('صدقة جارية','شارك تطبيق الأمين، فالدال على الخير كفاعله، صدقة جارية عن روح حسن هلال وكاظمية يوسف وفيضة محمد.'),
+ ('صدقة جارية','شارك تطبيق الأمين، فالدال على الخير كفاعله، صدقة جارية لهم في حياتهم: حسن هلال وكاظمية يوسف وفيضة محمد، حفظهم الله وأطال أعمارهم في طاعته.'),
 ];
 class CardsPage extends StatelessWidget{const CardsPage({super.key});
   @override Widget build(BuildContext context)=>SimpleScaffold(title:'كروت التهنئة وحالات واتساب',
@@ -461,7 +461,7 @@ class AboutPage extends StatelessWidget{const AboutPage({super.key});
   @override Widget build(BuildContext context)=>SimpleScaffold(title:'عن البرنامج',body:ListView(padding:const EdgeInsets.all(16),children:[
     const Icon(Icons.mosque,size:90,color:gold),
     const Text('الأمين | Al-Ameen',textAlign:TextAlign.center,style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('تطبيق إسلامي مجاني لوجه الله، دون إعلانات ودون اشتراكات ودون تسجيل دخول.\n\nصدقة جارية عن أرواح حسن هلال وكاظمية يوسف وفيضة محمد، نسأل الله أن يجعل هذا العمل في ميزان حسناتهم وأن يغفر لهم ويرحمهم ويسكنهم فسيح جناته.',
+    const Text('تطبيق إسلامي مجاني لوجه الله، دون إعلانات ودون اشتراكات ودون تسجيل دخول.\n\nصدقة جارية لهم في حياتهم: حسن هلال وكاظمية يوسف وفيضة محمد. نسأل الله أن يجعل هذا العمل في ميزان حسناتهم، وأن يحفظهم ويطيل أعمارهم في طاعته ويبارك لهم في صحتهم.',
       textAlign:TextAlign.center,style:TextStyle(fontSize:17,height:1.9)),
     const SectionTile(icon:Icons.share,title:'شارك التطبيق',page:CardsPage()),
   ]));}
